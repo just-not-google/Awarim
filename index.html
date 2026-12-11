@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .skip:hover{color:var(--dim)}
 
 /* ---------- телеметрия и управление ---------- */
-.tele{position:fixed;z-index:4;left:max(6vw,24px);top:max(5vh,22px);display:flex;gap:clamp(18px,3vw,44px);pointer-events:none;
+.tele{position:fixed;z-index:4;left:max(6vw,24px);top:max(5vh,22px);display:grid;grid-template-columns:repeat(5,auto);column-gap:clamp(16px,2.6vw,40px);row-gap:10px;pointer-events:none;
   opacity:0;transition:opacity 1.2s ease}
 html[data-s="fall"] .tele,html[data-s="cross"].tele-on .tele{opacity:1}
 .tele div{min-width:0}
@@ -75,8 +75,9 @@ html[data-s="fall"] .tele,html[data-s="cross"].tele-on .tele{opacity:1}
 html[data-s="fall"] .ctl,html[data-s="universe"] .ctl,html[data-s="bang"] .ctl{opacity:1;pointer-events:auto}
 .ctl button{font:13px/1 var(--sans);color:var(--dim);padding:6px 0;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
 .ctl button:hover,.ctl button[aria-pressed="true"]{color:var(--photon);border-color:var(--faint)}
-#btnAuto{display:none}
+#btnAuto,#btnPause{display:none}
 html[data-s="fall"] #btnAuto{display:block}
+html[data-s="fall"] #btnPause,html[data-s="bang"] #btnPause,html[data-s="universe"] #btnPause{display:block}
 .rail{position:fixed;z-index:4;right:max(2.2vw,12px);top:22vh;bottom:22vh;width:1px;background:rgba(232,237,246,.16);opacity:0;transition:opacity 1s}
 html[data-s="fall"] .rail{opacity:1}
 .rail i{position:absolute;left:-2px;width:5px;height:5px;border-radius:50%;background:var(--ember);transform:translateY(-50%);box-shadow:0 0 10px var(--ember)}
@@ -120,6 +121,21 @@ html[data-s="universe"] #uni,#uni.on{opacity:1;transform:none}
   border-radius:2px;font:13.5px/1.4 var(--sans);opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;max-width:calc(100vw - 40px);text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 
+/* ---------- глоссарий ---------- */
+#glosBack{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .4s}
+#glosBack.on{opacity:1;pointer-events:auto}
+#glos{position:fixed;top:0;right:0;bottom:0;z-index:40;width:min(28rem,94vw);padding:max(5vh,28px) max(5vw,28px);overflow-y:auto;
+  background:rgba(3,5,10,.84);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-left:1px solid rgba(232,237,246,.14);
+  transform:translateX(102%);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#glos.on{transform:none}
+#glos h3{margin:0 0 .3em;font:300 clamp(24px,3vw,34px)/1.1 var(--serif);letter-spacing:-.01em}
+#glos .lead{margin:0 0 1.2em;font:italic 400 14px/1.6 var(--serif);color:var(--faint)}
+#glos dl{margin:0 0 1.4em}
+#glos dl div{padding:13px 0;border-top:1px solid rgba(232,237,246,.1)}
+#glos dt{font:italic 400 18px/1.3 var(--serif);margin-bottom:.35em;color:var(--ember)}
+#glos dd{margin:0;font:400 13.5px/1.7 var(--sans);color:var(--dim)}
+#glos .btn{width:100%;padding:1em}
+
 /* ---------- без WebGL ---------- */
 #nogl{position:fixed;inset:0;z-index:30;display:none;place-items:center;text-align:center;padding:8vw;background:radial-gradient(circle at 50% 42%,#000 0,#000 9%,#ffb36b 9.6%,#6a2a08 15%,#000 30%)}
 html.nogl #nogl{display:grid}
@@ -127,8 +143,8 @@ html.nogl #gate{display:none}
 #nogl p{max-width:26em;margin:36vh 0 0;font:italic 300 clamp(20px,3vw,30px)/1.4 var(--serif)}
 
 @media (max-width:700px){
-  .tele{gap:16px;top:max(3.5vh,16px)}
-  .tele div:nth-child(3){display:none}
+  .tele{column-gap:16px;top:max(3.5vh,16px);grid-template-columns:repeat(2,auto)}
+  .tele div:nth-child(3),.tele div:nth-child(5){display:none}
   .ch{bottom:max(6vh,40px)}
   .ctl{gap:16px}
   .rail{display:none}
@@ -138,6 +154,7 @@ html.nogl #gate{display:none}
   .ch,#story span{transition:opacity .6s}
 }
 </style>
+<base target="_blank">
 </head>
 <body>
 <canvas id="gl" aria-label="Чёрная дыра, которую в реальном времени считает твоя видеокарта" role="img"></canvas>
@@ -146,12 +163,16 @@ html.nogl #gate{display:none}
 
 <div class="tele" id="tele" aria-hidden="true">
   <div><small>до горизонта</small><b id="vD">—</b></div>
-  <div><small>снаружи время идёт быстрее в</small><b id="vG">—</b></div>
+  <div><small>скорость падения</small><b id="vV">—</b></div>
   <div><small>красное смещение z</small><b id="vZ">—</b></div>
+  <div><small>твоё собственное время</small><b id="vTau">—</b></div>
+  <div><small>снаружи прошло</small><b id="vExt">—</b></div>
 </div>
 <div class="ctl">
   <button id="btnSnd" aria-pressed="true">Звук: вкл</button>
   <button id="btnAuto" aria-pressed="false">Автопилот</button>
+  <button id="btnPause" aria-pressed="false">Пауза</button>
+  <button id="btnInfo">Инфо</button>
 </div>
 <div class="rail" aria-hidden="true"><i id="railDot"></i></div>
 
@@ -184,6 +205,24 @@ html.nogl #gate{display:none}
     <button class="skip" id="skip" hidden>Сразу к вселенной, которую тебе прислали</button>
   </div>
 </div>
+
+<div id="glosBack"></div>
+<aside id="glos" aria-label="Глоссарий">
+  <h3>Глоссарий</h3>
+  <p class="lead">Короткие объяснения для тех, кто хочет понимать, что именно тут симулируется.</p>
+  <dl>
+    <div><dt>Горизонт событий</dt><dd>Граница невозврата: изнутри неё не выходит ни свет, ни информация. Пересечь можно только в одну сторону.</dd></div>
+    <div><dt>Радиус Шварцшильда</dt><dd>Радиус горизонта для не вращающейся незаряженной дыры: r = 2GM/c². У этой дыры — десять миллиардов масс Солнца, около 30 млрд км, двести астрономических единиц.</dd></div>
+    <div><dt>Аккреционный диск</dt><dd>Газ, который ещё не упал, но уже не может улететь. Трение разогревает его до миллионов кельвинов. Внутренний край диска — ISCO, последняя устойчивая круговая орбита; дальше газу остаётся только падать.</dd></div>
+    <div><dt>Фотонная сфера</dt><dd>Орбита на полутора радиусах Шварцшильда, где фотон может двигаться по кругу. Орбита неустойчива: малейший толчок — и фотон либо упадёт в дыру, либо улетит в бесконечность.</dd></div>
+    <div><dt>Эффект Доплера</dt><dd>Излучение со стороны, что мчится к наблюдателю, сжимается в голубой и усиливается; уходящее — растягивается и тускнеет. Поэтому одна сторона диска ярче другой в десятки раз.</dd></div>
+    <div><dt>Гравитационное красное смещение</dt><dd>Свет, выбираясь из гравитационного колодца, теряет энергию. Чем ближе горизонт, тем сильнее: часы там идут медленнее, а уходящий свет уходит в инфракрасный.</dd></div>
+    <div><dt>Спагеттификация</dt><dd>Разрыв приливными силами: части тела, что ближе к центру, притягиваются сильнее. У сверхмассивных дыр на горизонте это ещё незаметно, но ближе к сингулярности неизбежно.</dd></div>
+    <div><dt>Излучение Хокинга</dt><dd>Квантовые флуктуации заставляют горизонт испаряться. Чем меньше дыра — тем горячее. Эта слишком велика: она холоднее реликтового фона и растёт, а не тает.</dd></div>
+    <div><dt>Сингулярность</dt><dd>По уравнениям Эйнштейна дальше горизонта кривизна пространства-времени растёт безгранично. Современная физика здесь молчит — нужна квантовая теория гравитации.</dd></div>
+  </dl>
+  <button class="btn" id="glosClose">Закрыть</button>
+</aside>
 
 <div id="nogl"><p>Этой странице нужен WebGL 2. Открой её в свежем Chrome, Firefox, Edge или Safari, и там будет настоящая чёрная дыра.</p></div>
 <noscript><div style="position:fixed;inset:0;z-index:99;background:#000;color:#e8edf6;display:grid;place-items:center;font:italic 24px Georgia,serif;text-align:center;padding:10vw">Без JavaScript чёрная дыра не посчитается.</div></noscript>
@@ -288,8 +327,17 @@ vec3 milky(vec3 d){
   c+=vec3(.25,.12,.38)*smoothstep(.55,.8,fbm(d*1.3+vec3(8.)))*.05;
   return c;
 }
+vec3 neb(vec3 d){
+  float n1=fbm(d*2.4+vec3(7.,3.,11.));
+  float n2=fbm(d*5.2+vec3(2.,8.,4.));
+  float n3=vn(d*11.+vec3(5.,1.,9.));
+  vec3 c=mix(vec3(.045,.018,.13),vec3(.015,.07,.2),n1);
+  c+=vec3(.16,.03,.22)*smoothstep(.5,.9,n2);
+  c+=vec3(.02,.1,.16)*smoothstep(.55,.95,n3)*.6;
+  return c*n1*n1*1.5;
+}
 vec3 sky(vec3 d,float fw){
-  return starLayer(d,26.,fw,.14,1.)+starLayer(d,62.,fw,.08,7.)+starLayer(d,140.,fw,.04,13.)+milky(d);
+  return neb(d)+starLayer(d,26.,fw,.17,1.)+starLayer(d,62.,fw,.09,7.)+starLayer(d,140.,fw,.05,13.)+milky(d);
 }
 
 // излучение аккреционного диска в точке p (плоскость y=0), v — направление трассировки
@@ -334,10 +382,12 @@ void main(){
   float gci=1./sf;
   vec3 col=vec3(0.);
   float trans=1.;
+  float rmin=1e3;
   bool cap=false,esc=false;
   for(int i=0;i<256;i++){
     if(i>=uSteps)break;
     float r=length(pos);
+    rmin=min(rmin,r);
     if(r<1.){cap=true;break;}
     float dt=.06*(r-.97)+.002;
     vec3 prev=pos;
@@ -372,6 +422,10 @@ void main(){
     }
     if(trans<.02)break;
     if(dot(pos,v)>0.&&dot(pos,pos)>3600.){esc=true;break;}
+  }
+  if(!cap){
+    float pg=exp(-(rmin-1.)*7.);
+    col+=vec3(.3,.55,1.)*pg*.45*uTint;
   }
   vec3 dE=normalize(v);
   float fw=length(fwidth(dE));
@@ -454,6 +508,7 @@ void main(){
   vec3 b=texture(uB1,vUv).rgb*.55+texture(uB2,vUv).rgb*.95;
   vec3 col=(s+b*uBloom)*uInv*uExp;
   col=aces(col);
+  col=mix(vec3(dot(col,vec3(.299,.587,.114))),col,1.14);
   col=pow(col,vec3(1./2.2));
   col*=1.-uVig*smoothstep(.3,.95,length(c)*1.5);
   float g=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453);
@@ -528,7 +583,7 @@ addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(resize, 1
    состояние
    ===================================================================== */
 const S = { state: 'gate', t: 0, p: 0, pt: 0, mx: 0, my: 0, mxT: 0, myT: 0, dragAz: 0, dragEl: 0,
-  auto: false, autoY: 0, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0 };
+  auto: false, autoY: 0, paused: false, crossT: 0, bangT: 0, veil: 0, tint: [1, 1, 1], chap: -1, fixedScale: false, frames: 0 };
 const GX = { yaw: .4, pitch: .62, dist: 2.6, t: 0, birth: 0, seed: 0, N: 0, data: null, info: null, idle: 0, vao: null, buf: null, VP: null, sel: -1 };
 let userSeed = null;
 (function () { const m = /u=([0-9a-fA-F]{1,6})/.exec(location.hash); if (m) userSeed = parseInt(m[1], 16); })();
@@ -851,15 +906,19 @@ const A = {
    текст повествования
    ===================================================================== */
 const CH = [
-  { a: 0, b: .07, h: 'Это чёрная дыра.', p: 'Листай вниз, чтобы упасть. Медленно: спешить некуда.' },
-  { a: .08, b: .19, h: 'Каждый пиксель — луч света.', p: 'Твоя видеокарта прямо сейчас гонит лучи назад от экрана по уравнениям общей теории относительности и смотрит, куда они попали. Готовых картинок здесь нет.' },
-  { a: .20, b: .31, h: 'Свет огибает дыру.', p: 'Кольцо вокруг тени — это диск и звёзды, которые лежат позади неё. Их свет добрался до тебя в обход, поэтому одну и ту же звезду можно увидеть дважды.' },
-  { a: .33, b: .44, h: 'Одна сторона диска ярче.', p: 'Газ летит по кругу со скоростью до половины световой. Сторона, что мчится к тебе, голубее и ярче, уходящая тусклая и красноватая. Это эффект Доплера.' },
-  { a: .46, b: .57, h: 'Свет ходит по кругу.', p: 'В полутора радиусах от центра фотон может уйти на орбиту. Встань там и посмотри вперёд: теоретически увидишь собственный затылок.' },
-  { a: .59, b: .71, h: 'Время растягивается.', p: 'Чем ближе горизонт, тем медленнее для внешнего мира идут твои часы. Для тебя ничего не меняется. Для тех, кто смотрит издалека, ты замираешь.' },
-  { a: .73, b: .82, h: 'Ты ничего не почувствуешь.', p: 'Масса этой дыры — десять миллиардов Солнц. У таких гигантов приливные силы на горизонте ничтожны, и черту пересекают без толчка.' },
-  { a: .845, b: .925, h: 'Оглянись.', p: 'Вся Вселенная, свет со всех сторон неба, сжата в маленькое голубое пятно у тебя за спиной.' },
-  { a: .94, b: 1.01, h: 'Горизонт событий.', p: 'Отсюда не возвращается даже свет.' }
+  { a: 0, b: .06, h: 'Это чёрная дыра.', p: 'Масса — десять миллиардов масс Солнца: сверхмассивный гигант в центре пустой галактики. Листай вниз, чтобы упасть. Медленно: спешить некуда.' },
+  { a: .065, b: .14, h: 'Каждый пиксель — луч света.', p: 'Твоя видеокарта прямо сейчас прогоняет лучи назад от экрана, интегрируя уравнения движения по кривому пространству-времени Шварцшильда. Готовых картинок здесь нет — только математика и небо.' },
+  { a: .145, b: .23, h: 'Свет огибает дыру.', p: 'Кольцо вокруг тени — диск и звёзды, что лежат позади неё. Их свет добрался до тебя в обход по кривизне пространства-времени, поэтому одну и ту же звезду можно увидеть дважды. Это сильное гравитационное линзирование.' },
+  { a: .235, b: .31, h: 'Одна сторона диска ярче.', p: 'Газ на внутренней кромке крутится со скоростью до половины световой. Сторона, что мчится к тебе, сжата в голубой блик, уходящая растянута в тусклый закат. Разница яркости — в десятки раз. Это эффект Допплера.' },
+  { a: .315, b: .39, h: 'Свет ходит по кругу.', p: 'В полутора радиусах от центра пространство настолько искривлено, что фотон может уйти на замкнутую орбиту. Фотонная сфера: встань там и посмотри вперёд — увидишь собственный затылок.' },
+  { a: .395, b: .47, h: 'Диск — это падение.', p: 'Внутренний край диска — орбита ISCO, последняя устойчивая круговая. Дальше газу остаётся только падать: три тысячи градусов у края, сотни тысяч у горизонта. Здесь не горят термоядерные реакции — светит трение.' },
+  { a: .475, b: .55, h: 'Время растягивается.', p: 'Чем ближе горизонт, тем медленнее для внешнего мира идут твои часы. Свет, уходящий от тебя, теряет энергию и краснеет. Для тебя ничего не меняется — но те, кто смотрит издалека, видят, как ты замираешь.' },
+  { a: .555, b: .63, h: 'Ты ничего не почувствуешь.', p: 'У сверхмассивной дыры приливные силы на горизонте ничтожны: разница гравитации между головой и ногами крошечная. Черту пересекаешь без толчка и без звука — не зная, что уже поздно.' },
+  { a: .635, b: .71, h: 'Излучение Хокинга.', p: 'Квантовые эффекты у горизонта позволяют дыре очень медленно испаряться. Для этой время полного испарения — около 10⁹⁷ лет, и она холоднее реликтового фона. Наблюдатель на безопасной орбите всё же увидел бы тебя замершим и уходящим в инфракрасный.' },
+  { a: .715, b: .79, h: 'Эйнштейновское кольцо.', p: 'Вся Вселенная — все галактики и всё светило неба — уже сжата в крошечный голубой овал. Это твой последний взгляд назад, и через доли секунды он исчезнет.' },
+  { a: .795, b: .87, h: 'Оглянись.', p: 'Свет со всех сторон неба собирается в одно пятно за твоей спиной. Всё, что было, — в одном кадре.' },
+  { a: .875, b: .955, h: 'Горизонт событий.', p: 'Точка невозврата. Отсюда не выходит даже свет, и никакое событие внутри уже не может повлиять на внешний мир. Причинность кончается здесь.' },
+  { a: .96, b: 1.01, h: 'Дальше — сингулярность.', p: 'По уравнениям Эйнштейна всё сходится в одну точку, где кривизна пространства-времени бесконечна, а физика молчит. Прямо по курсу — то, чего никто не видел.' }
 ];
 const chBox = $('#chs');
 CH.forEach(c => {
@@ -928,6 +987,23 @@ $('#goSound').onclick = () => enter(true);
 $('#goMute').onclick = () => enter(false);
 $('#btnSnd').onclick = toggleSound;
 $('#btnAuto').onclick = toggleAuto;
+function togglePause() {
+  if (!['fall', 'bang', 'universe'].includes(S.state)) return;
+  S.paused = !S.paused;
+  const b = $('#btnPause');
+  b.setAttribute('aria-pressed', String(S.paused));
+  b.textContent = S.paused ? 'Продолжить' : 'Пауза';
+  toast(S.paused ? 'Пауза. Нажми P, чтобы продолжить.' : 'Продолжаем.');
+}
+function toggleGlos(force) {
+  const open = force !== undefined ? force : !$('#glos').classList.contains('on');
+  $('#glos').classList.toggle('on', open);
+  $('#glosBack').classList.toggle('on', open);
+}
+$('#btnPause').onclick = togglePause;
+$('#btnInfo').onclick = () => toggleGlos();
+$('#glosClose').onclick = () => toggleGlos(false);
+$('#glosBack').onclick = () => toggleGlos(false);
 $('#bNew').onclick = () => startBang(newSeed());
 $('#bAgain').onclick = fallAgain;
 $('#bShare').onclick = () => {
@@ -951,7 +1027,10 @@ addEventListener('keydown', e => {
   if (kpos === KONAMI.length) { kpos = 0; quasar = !quasar; S.tint = quasar ? [.55, .95, 1.7] : [1, 1, 1]; toast(quasar ? 'Режим квазара. Так диск мог бы выглядеть, будь он горячее.' : 'Режим квазара выключен.'); }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.code === 'KeyM') toggleSound();
-  else if (e.code === 'KeyH') toast('Пробел: автопилот. M: звук. Тяни мышью, чтобы осмотреться.', 4200);
+  else if (e.code === 'KeyP') togglePause();
+  else if (e.code === 'KeyI') toggleGlos();
+  else if (e.code === 'Escape') toggleGlos(false);
+  else if (e.code === 'KeyH') toast('Пробел: автопилот. P: пауза. I: глоссарий. M: звук. Тяни мышью, чтобы осмотреться.', 4200);
   else if (e.code === 'Space' && S.state === 'fall') { e.preventDefault(); toggleAuto(); }
   else if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code) && S.auto) { S.auto = false; syncAutoBtn(); }
 });
@@ -1050,7 +1129,7 @@ function drawBH(cam, dotV) {
   gl.useProgram(P_BH);
   const u = n => U(P_BH, n);
   gl.uniform2f(u('uRes'), SW, SH); gl.uniform2f(u('uOff'), cam.off[0], cam.off[1]);
-  gl.uniform1f(u('uTime'), S.t); gl.uniform1f(u('uTan'), cam.tan); gl.uniform1f(u('uBeam'), .8);
+  gl.uniform1f(u('uTime'), S.t); gl.uniform1f(u('uTan'), cam.tan); gl.uniform1f(u('uBeam'), 1.1);
   gl.uniform1f(u('uDisk'), 1); gl.uniform1f(u('uOut'), OUTS); gl.uniform1f(u('uDot'), dotV);
   gl.uniform3f(u('uCam'), cam.pos[0], cam.pos[1], cam.pos[2]);
   gl.uniform3f(u('uRight'), cam.r[0], cam.r[1], cam.r[2]);
@@ -1062,7 +1141,7 @@ function drawBH(cam, dotV) {
 }
 function drawGX() {
   target(T.scene);
-  gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.clearColor(.0018, .002, .005, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   if (!GX.data) return;
   camGX();
   gl.useProgram(P_GAL);
@@ -1100,7 +1179,7 @@ function bloomAndComposite(exp, bloomAmt, fade, flash, ab) {
 }
 
 /* ---------- кадр ---------- */
-const hud = { d: $('#vD'), g: $('#vG'), z: $('#vZ'), dot: $('#railDot') };
+const hud = { d: $('#vD'), z: $('#vZ'), v: $('#vV'), tau: $('#vTau'), ext: $('#vExt'), dot: $('#railDot') };
 function distTxt(km) {
   if (km >= 1e12) return fmt(km / 1e12, 1) + ' трлн км';
   if (km >= 1e9) return fmt(km / 1e9, 1) + ' млрд км';
@@ -1109,12 +1188,23 @@ function distTxt(km) {
   if (km >= 1) return fmt(km, 1) + ' км';
   return nf.format(Math.round(km * 1000)) + ' м';
 }
+const RS_TIME = 49.25;   // rs/c в секундах для массы 10 млрд Солнц
+const TAU0 = (2 / 3) * Math.pow(34, 1.5) * RS_TIME;
+function fmtDur(sec) {
+  if (sec >= 86400) return fmt(sec / 86400, sec < 864000 ? 1 : 0) + ' сут';
+  if (sec >= 3600) { const h = Math.floor(sec / 3600), m = Math.round(sec % 3600 / 60); return h + ' ч ' + m + ' мин'; }
+  if (sec >= 60) { const m = Math.floor(sec / 60), ss = Math.round(sec % 60); return m + ' мин ' + ss + ' с'; }
+  return fmt(sec, 0) + ' с';
+}
 function updateHud(R) {
   const gf = 1 / Math.sqrt(Math.max(1 - 1 / R, 1e-12));
+  const v = Math.sqrt(1 / R);           // локальная скорость свободного падения, в c
   hud.d.textContent = distTxt((R - 1) * RS_KM);
-  hud.g.textContent = '×' + (gf < 100 ? fmt(gf, 2) : nf.format(Math.round(gf)));
+  hud.v.textContent = Math.min(100, Math.round(v * 100)) + ' % c';
   hud.z.textContent = gf - 1 < 100 ? fmt(gf - 1, 2) : nf.format(Math.round(gf - 1));
-  hud.g.classList.toggle('hot', gf > 3);
+  const tau = Math.max(0, TAU0 - (2 / 3) * Math.pow(R, 1.5) * RS_TIME);
+  hud.tau.textContent = fmtDur(tau);
+  hud.ext.textContent = gf > 30000 ? '∞' : fmtDur(tau * gf);
   hud.dot.style.top = (S.p * 100).toFixed(2) + '%';
 }
 function updateChapters() {
@@ -1135,7 +1225,8 @@ function frame(now) {
   const relax = Math.exp(-dt * .18); if (!drag) { S.dragAz *= relax; S.dragEl *= relax; }
   S.veil = Math.max(0, S.veil - dt * .8);
 
-  let fade = S.veil, flash = 0, exp = 1, bloom = .8, ab = reduced ? 0 : .06;
+  let fade = S.veil, flash = 0, exp = 1, bloom = .8, ab = reduced ? 0 : (.05 + .3 * sstep(.55, 1, S.p));
+  if (S.paused) { bloomAndComposite(1.05, .85, fade, flash, ab); return; }
 
   if (S.state === 'gate' || S.state === 'fall') {
     S.pt = S.state === 'fall' ? scrollP() : 0;
@@ -1150,7 +1241,7 @@ function frame(now) {
     if (S.frames % 3 === 0) updateHud(cam.R);
     A.update(S.p, cam.R);
     updateChapters();
-    bloomAndComposite(1, .8, fade, 0, ab);
+    bloomAndComposite(1, .8 + .9 * sstep(.7, 1, S.p), fade, 0, ab);
   } else if (S.state === 'cross') {
     S.crossT += dt;
     const t = S.crossT;
@@ -1158,7 +1249,7 @@ function frame(now) {
     const cam = camBH();
     const dot = 1 + 2.2 * sstep(0, 2, t);
     drawBH(cam, dot);
-    if (t < 2.7) { hud.d.textContent = '0'; hud.g.textContent = '×∞'; hud.z.textContent = '∞'; hud.g.classList.add('hot'); }
+    if (t < 2.7) { hud.d.textContent = '0'; hud.z.textContent = '∞'; hud.v.textContent = '100 % c'; hud.tau.textContent = fmtDur(TAU0); hud.ext.textContent = '∞'; }
     else root.classList.remove('tele-on');
     fade = Math.max(fade, sstep(2.3, 3.6, t));
     XS.forEach(x => x.el.classList.toggle('on', t >= x[0] && t < x[1]));
